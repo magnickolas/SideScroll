@@ -25,11 +25,11 @@ Sign and sideload the resulting IPA, then grant camera access when prompted.
 | Double click | Switch between scrolling and paging |
 | Hold for at least 0.6 seconds, then release | Reverse swipe direction |
 | Triple click | Turn swipe actions on or off |
-| Click, then hold the second click and drag | Adjust sensitivity. Release to save. |
+| Click, then hold the second click for 0.35 seconds before dragging | Adjust sensitivity for the current mode. Release to save. |
 
 Leave no more than 0.3 seconds between releasing one click and starting the next. Single and double clicks take effect after that window closes.
 
-The tweak remembers the selected mode, on/off state, swipe direction, and sensitivity when you reopen the app. Camera Control still receives presses while the tweak is off. Higher sensitivity scrolls farther and requires less movement to turn a page.
+The tweak remembers the selected mode, on/off state, swipe direction, and each mode’s sensitivity when you reopen the app. Camera Control still receives presses while the tweak is off. Sensitivity ranges from 1% to 250%. Higher scroll sensitivity moves content farther. Higher paging sensitivity requires less movement to turn a page.
 
 The tweak looks for a compatible UIKit scroll view or page view controller on the current screen. Behavior depends on how the app implements its content. See the [project’s private API disclaimer](../README.md#disclaimer).
 

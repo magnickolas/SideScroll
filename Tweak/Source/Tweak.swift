@@ -35,7 +35,7 @@
     private weak var anchor: UIView?
     private var mode: TweakConfig.Mode
     private var paused: Bool
-    private var turner = PageTurner(threshold: 0.2)
+    private var turner = PageTurner(threshold: TweakConfig.pageThreshold(for: 1))
     private var clicks = ClickSequence()
     private var pendingClick: Task<Void, Never>?
     private var retries = 0
@@ -45,7 +45,7 @@
     private let pausedKey = "SideScrollTweak.paused"
     private let invertKey = "SideScrollTweak.inverted"
     private let modeKey = "SideScrollTweak.mode"
-    private let sensitivityKey = "SideScrollTweak.sensitivity"
+    private let legacySensitivityKey = "SideScrollTweak.sensitivity"
     /// Visible heights per full stroke of the strip (a full stroke is roughly 0.8).
     private let speed = 1.6
 
@@ -53,7 +53,7 @@
       paused = defaults.bool(forKey: pausedKey)
       mode = defaults.string(forKey: modeKey).flatMap(TweakConfig.Mode.init(rawValue:))
         ?? TweakConfig.initialMode
-      turner.threshold /= sensitivity
+      turner.threshold = TweakConfig.pageThreshold(for: sensitivity(for: .page))
       input.onSwipe = { [weak self] in self?.swipe($0) }
       input.onPressedSwipe = { [weak self] swipe in self?.adjustSensitivity(with: swipe) }
       input.onPress = { [weak self] in self?.press($0) }
@@ -199,9 +199,16 @@
 
     /// A rising strip position (finger toward the lens on iPhone 16) moves forward by default.
     private var inverted: Bool { defaults.bool(forKey: invertKey) }
-    private var sensitivity: Double {
-      let saved = defaults.double(forKey: sensitivityKey)
-      return TweakConfig.sensitivityRange.contains(saved) ? saved : 1
+    private func sensitivityKey(for mode: TweakConfig.Mode) -> String {
+      "\(legacySensitivityKey).\(mode.rawValue)"
+    }
+
+    private func sensitivity(for mode: TweakConfig.Mode) -> Double {
+      let range = TweakConfig.sensitivityRange
+      let saved = defaults.double(forKey: sensitivityKey(for: mode))
+      if range.contains(saved) { return saved }
+      let legacy = defaults.double(forKey: legacySensitivityKey)
+      return range.contains(legacy) ? legacy : 1
     }
 
     private func swipe(_ swipe: Swipe) {
@@ -210,7 +217,7 @@
       switch mode {
       case .scroll:
         if let target = Target.find(in: window) {
-          target.scroll(by: CGFloat(delta * speed * sensitivity))
+          target.scroll(by: CGFloat(delta * speed * sensitivity(for: .scroll)))
         } else if let pages = Target.pageController(in: window) {
           // Page-curl readers have no scroll view: fall back to page turns.
           if let turn = turner.consume(Swipe(contact: swipe.contact, delta: delta)) {
@@ -262,18 +269,20 @@
 
     private func adjustedSensitivity(by distance: Double) -> Double {
       let range = TweakConfig.sensitivityRange
-      return min(range.upperBound, max(range.lowerBound, sensitivity + distance * 2))
+      return min(range.upperBound, max(range.lowerBound, sensitivity(for: mode) + distance * 2))
     }
 
     private func adjustSensitivity(with swipe: Swipe) {
-      guard let distance = clicks.drag(by: -swipe.delta) else { return }
+      let now = ProcessInfo.processInfo.systemUptime
+      guard let distance = clicks.drag(by: swipe.delta, at: now) else { return }
       let text = sensitivityText(adjustedSensitivity(by: distance))
       guard toastLabel?.text != text else { return }
       toast(text)
     }
 
     private func sensitivityText(_ value: Double) -> String {
-      "Sensitivity \(Int((value * 100).rounded()))%"
+      let label = mode == .scroll ? "Scroll sensitivity" : "Paging sensitivity"
+      return "\(label) \(Int((value * 100).rounded()))%"
     }
 
     private func perform(_ action: TweakConfig.Action) {
@@ -292,8 +301,8 @@
         toast(inverted ? "Direction reversed" : "Direction normal")
       case .saveSensitivity(let distance):
         let value = adjustedSensitivity(by: distance)
-        defaults.set(value, forKey: sensitivityKey)
-        turner.threshold = 0.2 / value
+        defaults.set(value, forKey: sensitivityKey(for: mode))
+        if mode == .page { turner.threshold = TweakConfig.pageThreshold(for: value) }
         toast(sensitivityText(value))
       case .none:
         break
