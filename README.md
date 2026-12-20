@@ -4,6 +4,8 @@ Use the iPhone’s Camera Control to scroll, turn pages, or trigger actions in y
 
 **Swift 6 · iOS 18+ · Private APIs · Sideloading only**
 
+![A finger swipes along the iPhone’s Camera Control to scroll a book up and down](Media/SideScroll.webp)
+
 ## Try it on your iPhone
 
 You’ll need a Mac with Xcode and an iPhone with Camera Control. Open Xcode once to finish setup.
