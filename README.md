@@ -2,7 +2,7 @@
 
 Use the iPhone’s Camera Control to scroll, turn pages, or trigger actions in your app.
 
-**Swift 6 · iOS 18+ · Private APIs · Sideloading only**
+**Swift 6 · iOS 18+ · Private APIs**
 
 ![A finger swipes along the iPhone’s Camera Control to scroll a book up and down](Media/SideScroll.webp)
 
@@ -76,7 +76,9 @@ Call `enableControls()` while the view is visible. Call `input.stop()` when leav
 
 ## Disclaimer
 
-SideScroll is intended for research and personal use. It relies on undocumented iOS APIs that may change or stop working with any iOS update.
+SideScroll uses private APIs and does not comply with [App Store Review Guideline 2.5.1](https://developer.apple.com/app-store/review/guidelines/#software-requirements). These APIs may change or stop working with any iOS update.
+
+SideScroll is intended for research and personal use.
 
 SideScroll is provided as-is, without warranty of any kind, under the [MIT License](LICENSE). Use it at your own risk.
 
