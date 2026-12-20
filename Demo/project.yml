@@ -1,0 +1,21 @@
+name: SideScrollDemo
+packages:
+  SideScroll:
+    path: ..
+targets:
+  SideScrollDemo:
+    type: application
+    platform: iOS
+    deploymentTarget: "18.0"
+    sources: [Source]
+    dependencies:
+      - package: SideScroll
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: org.example.SideScrollDemo
+      TARGETED_DEVICE_FAMILY: "1"
+      SWIFT_VERSION: "6.0"
+      GENERATE_INFOPLIST_FILE: YES
+      INFOPLIST_KEY_CFBundleDisplayName: SideScroll
+      INFOPLIST_KEY_NSCameraUsageDescription: SideScroll uses a camera session for Camera Control input. Image delivery is disabled. No photos or videos are taken.
+      INFOPLIST_KEY_UILaunchScreen_Generation: YES
+      INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
