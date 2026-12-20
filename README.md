@@ -17,7 +17,41 @@ You’ll need a Mac with Xcode and an iPhone with Camera Control. Open Xcode onc
 
 ## Use it in your app
 
-Add SideScroll via Swift Package Manager and set `NSCameraUsageDescription` in your app’s Info.plist. SideScroll runs a camera session with image delivery disabled.
+1. In Xcode, choose **File → Add Package Dependency…** and paste `https://github.com/magnickolas/SideScroll.git`.
+2. Choose **Up to Next Major Version** starting at **1.0.0**. Add the **SideScroll** product to your app target.
+3. In **Target → Info**, add **Privacy - Camera Usage Description** (`NSCameraUsageDescription`). For example, “Camera access enables scrolling with Camera Control. No photos or videos are taken.”
+
+### SwiftUI
+
+In a new iOS 18+ SwiftUI app, replace `ContentView.swift` with this example. Swipe to move the slider and click to reset it.
+
+```swift
+import SideScroll
+import SwiftUI
+
+struct ContentView: View {
+    @State private var enabled = false
+    @State private var position = 50.0
+
+    var body: some View {
+        VStack {
+            Toggle("Use Camera Control", isOn: $enabled)
+            Slider(value: $position, in: 0...100)
+        }
+        .padding()
+        .sideScroll(isEnabled: enabled) { swipe in
+            position = min(100, max(0, position + swipe.delta * 12))
+        }
+        .onCameraControlClick { position = 50 }
+    }
+}
+```
+
+Select your team under **Signing & Capabilities** and run on an iPhone with Camera Control (⌘R). Turn on the toggle and allow camera access. SideScroll runs a camera session with image delivery disabled.
+
+Attach `.onCameraControlClick` directly after `.sideScroll`. Only one view can listen at a time. Input pauses when the app is inactive and resumes when the view is active again. See the [demo](Demo/Source/Demo.swift) for touch tracking, paging and error handling.
+
+### UIKit
 
 ```swift
 import SideScroll

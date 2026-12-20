@@ -10,8 +10,6 @@ struct Demo: App {
 
 @MainActor
 private final class Model: ObservableObject {
-  let control = SideScroll()
-  weak var host: UIView?
   @Published var status = "Ready"
   @Published var enabled = false
   @Published var paged = false
@@ -21,82 +19,42 @@ private final class Model: ObservableObject {
   @Published var samples = 0
   private var turner = PageTurner()
 
-  init() {
-    control.onTouch = { [weak self] in self?.touch = $0 }
-    control.onSwipe = { [weak self] swipe in
-      guard let self else { return }
-      samples += 1
-      if paged {
-        guard let turn = turner.consume(swipe) else { return }
-        position = position.rounded() + (turn == .forward ? 1 : -1)
-      } else {
-        position += swipe.delta * 12
-      }
-      position = min(100, max(0, position))
+  func swipe(_ swipe: Swipe) {
+    samples += 1
+    if paged {
+      guard let turn = turner.consume(swipe) else { return }
+      position = position.rounded() + (turn == .forward ? 1 : -1)
+    } else {
+      position += swipe.delta * 12
     }
-    control.onClick = { [weak self] in
-      guard let self else { return }
-      clicks += 1
-      paged.toggle()
-      position = position.rounded()
-    }
-    control.onStateChange = { [weak self] state in
-      guard let self else { return }
-      switch state {
-      case .starting: status = "Starting session"
-      case .running: status = "Session running"
-      case .stopped: status = "Stopped"
-      case .failed(let reason):
-        status = String(describing: reason)
-        enabled = false
-      }
+    position = min(100, max(0, position))
+  }
+
+  func click() {
+    clicks += 1
+    paged.toggle()
+    position = position.rounded()
+  }
+
+  func update(_ state: SideScroll.State) {
+    switch state {
+    case .starting: status = "Starting session"
+    case .running: status = "Session running"
+    case .stopped: status = "Stopped"
+    case .failed(let reason):
+      status = reason == .permissionRequired ? "Allow Camera in Settings" : String(describing: reason)
+      enabled = false
     }
   }
 
   func toggle() {
     enabled.toggle()
-    guard enabled else {
-      control.stop()
-      status = "Stopped"
-      return
-    }
-    status = "Requesting camera access"
-    Task {
-      let allowed = await SideScroll.requestAccess()
-      guard enabled else { return }
-      guard allowed else {
-        status = "Allow Camera in Settings"
-        enabled = false
-        return
-      }
-      resume()
-    }
+    status = enabled ? "Requesting camera access" : "Stopped"
   }
-
-  func resume() {
-    guard enabled, let host, host.window?.windowScene?.activationState == .foregroundActive else {
-      return
-    }
-    do { try control.start(in: host) } catch {
-      status = String(describing: error)
-      enabled = false
-    }
-  }
-}
-
-private struct Host: UIViewRepresentable {
-  let model: Model
-  func makeUIView(context: Context) -> UIView {
-    let view = UIView()
-    model.host = view
-    return view
-  }
-  func updateUIView(_ uiView: UIView, context: Context) {}
 }
 
 private struct Dashboard: View {
   @StateObject private var model = Model()
-  @Environment(\.scenePhase) private var phase
 
   var body: some View {
     VStack(alignment: .leading, spacing: 18) {
@@ -145,14 +103,12 @@ private struct Dashboard: View {
       }.buttonStyle(.borderedProminent).controlSize(.large).tint(.mint).foregroundStyle(.black)
     }
     .padding(22)
-    .background(Host(model: model))
-    .onChange(of: phase) { _, next in
-      if next == .active { model.resume() } else { model.control.stop() }
-    }
-    .onDisappear {
-      model.enabled = false
-      model.control.stop()
-    }
+    .sideScroll(
+      isEnabled: model.enabled, onTouch: { model.touch = $0 },
+      onStateChange: model.update, onSwipe: model.swipe
+    )
+    .onCameraControlClick(model.click)
+    .onDisappear { model.enabled = false }
   }
 }
 
