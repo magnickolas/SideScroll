@@ -8,24 +8,21 @@ Use the iPhone’s Camera Control to scroll, turn pages, or trigger actions in y
 
 ## Try it on your iPhone
 
-You’ll need a Mac with Xcode and an iPhone with Camera Control. Open Xcode once to finish setup.
+Run `bash build-demo.sh` on a Mac with Xcode, then sideload `SideScrollDemo.ipa`. Camera Control starts automatically once you grant camera access.
 
-1. Download and unzip this repository. Open Terminal, type `cd` followed by a space, drag the unzipped folder into Terminal, then press Return.
-2. Run `bash build-demo.sh`. It creates **SideScrollDemo.ipa** in that folder.
-3. Connect your iPhone to your Mac. Use your preferred sideloading tool to sign and install **SideScrollDemo.ipa** on your iPhone.
-4. Open **SideScroll** and allow camera access when prompted. Camera Control starts automatically. Slide your finger along Camera Control to move the ruler. Click to switch between scrolling and paging.
+Slide your finger along Camera Control to move the ruler. Click to switch between scrolling and paging.
 
 Tap **Cave Flyer**, then **Launch**. Your finger’s position on Camera Control sets the ship’s altitude. Lift to hold steady, click to activate the shield, and collect gold gems to recharge it.
 
 ## Use it in your app
 
-1. In Xcode, choose **File → Add Package Dependency…** and paste `https://github.com/magnickolas/SideScroll.git`.
-2. Choose **Up to Next Major Version** starting at **1.0.0**. Add the **SideScroll** product to your app target.
-3. In **Target → Info**, add **Privacy - Camera Usage Description** (`NSCameraUsageDescription`). For example, “Camera access enables scrolling with Camera Control. No photos or videos are taken.”
+Add `https://github.com/magnickolas/SideScroll.git` via Swift Package Manager (from `1.0.0`).
+
+Set `NSCameraUsageDescription` in your app’s Info.plist. SideScroll uses a camera session with image delivery disabled.
 
 ### SwiftUI
 
-In a new iOS 18+ SwiftUI app, replace `ContentView.swift` with this example. Swipe to move the slider and click to reset it.
+Swipe to move the slider and click to reset it.
 
 ```swift
 import SideScroll
@@ -48,8 +45,6 @@ struct ContentView: View {
     }
 }
 ```
-
-Select your team under **Signing & Capabilities** and run on an iPhone with Camera Control (⌘R). Turn on the toggle and allow camera access. SideScroll runs a camera session with image delivery disabled.
 
 Attach `.onCameraControlClick` directly after `.sideScroll`. Only one view can listen at a time. Input pauses when the app is inactive and resumes when the view is active again. See the [demo](Demo/Source/Demo.swift) for touch tracking, paging and error handling.
 
@@ -84,3 +79,7 @@ Call `enableControls()` while the view is visible. Call `input.stop()` when leav
 SideScroll is intended for research and personal use. It relies on undocumented iOS APIs that may change or stop working with any iOS update.
 
 SideScroll is provided as-is, without warranty of any kind, under the [MIT License](LICENSE). Use it at your own risk.
+
+---
+
+*Built with AI assistance. Tested on an iPhone 16 Pro Max running iOS 27.2.1.*
