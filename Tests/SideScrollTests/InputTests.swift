@@ -128,6 +128,22 @@ final class InputTests: XCTestCase {
     XCTAssertEqual(input.receive(sample("0")).first?.phase, .began)
   }
 
+  func testPressedMovementStartsAndEndsWithItsOwnContact() throws {
+    var input = Input()
+    let before = try XCTUnwrap(input.receive(sample("0.4")).first)
+    XCTAssertEqual(input.beginPress()?.contact, before.contact)
+    let held = try XCTUnwrap(input.receive(sample("0.2"), includingPress: true).first)
+    XCTAssertEqual(held.phase, .began)
+    XCTAssertNotEqual(held.contact, before.contact)
+    let moved = try XCTUnwrap(input.receive(sample("0.1"), includingPress: true).first?.swipe)
+    XCTAssertEqual(moved.contact, held.contact)
+    XCTAssertEqual(moved.delta, 0.1, accuracy: 0.0001)
+    XCTAssertTrue(input.endPress())
+    let after = try XCTUnwrap(input.receive(sample("0")).first)
+    XCTAssertEqual(after.phase, .began)
+    XCTAssertNotEqual(after.contact, held.contact)
+  }
+
   func testNetTravelAndSingleTurn() {
     var pages = PageTurner()
     XCTAssertNil(pages.consume(Swipe(contact: 1, delta: 0.2)))

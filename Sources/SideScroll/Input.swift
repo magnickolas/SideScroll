@@ -61,7 +61,7 @@ public struct Touch: Equatable, Sendable {
 struct Input {
   private var contact: UInt64 = 0
   private var last: (y: Double, timestamp: UInt64?)?
-  private var pressed = false
+  private(set) var pressed = false
 
   mutating func finishTouch(_ phase: Touch.Phase = .cancelled) -> Touch? {
     guard let prior = last else { return nil }
@@ -76,12 +76,14 @@ struct Input {
   }
 
   mutating func endPress() -> Bool {
-    defer { pressed = false }
-    return pressed
+    guard pressed else { return false }
+    pressed = false
+    _ = finishTouch()
+    return true
   }
 
-  mutating func receive(_ description: String) -> [Touch] {
-    guard !pressed else { return [] }
+  mutating func receive(_ description: String, includingPress: Bool = false) -> [Touch] {
+    guard !pressed || includingPress else { return [] }
     // Read exact keys only from the parent, never a nested ForceStage event.
     var phase: Substring?
     var contactFlag: Substring?

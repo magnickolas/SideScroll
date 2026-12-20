@@ -7,3 +7,5 @@ xcuserdata/
 *.ipa
 *.mobileprovision
 /SideScroll-source.zip
+SideScrollTweak.dylib
+SideScrollPager.dylib

@@ -19,6 +19,8 @@
     /// Called before onSwipe for movement. A physical press cancels strip tracking.
     public var onTouch: ((Touch) -> Void)?
     public var onSwipe: ((Swipe) -> Void)?
+    /// Optional strip movement during a physical press, delivered separately from ordinary swipes.
+    public var onPressedSwipe: ((Swipe) -> Void)?
     /// Optional press lifecycle for clients that must track selection changes during a click.
     public enum Press { case began, ended, cancelled }
     public var onPress: ((Press) -> Void)?
@@ -61,6 +63,13 @@
       do {
         try ButtonMonitor.shared.start { [weak self] event in
           guard let self, self.state == .running else { return }
+          if self.input.pressed {
+            guard let onPressedSwipe = self.onPressedSwipe else { return }
+            for touch in self.input.receive(event, includingPress: true) {
+              if let swipe = touch.swipe { onPressedSwipe(swipe) }
+            }
+            return
+          }
           let touches = self.input.receive(event)
           for touch in touches {
             guard self.state == .running else { break }
@@ -110,8 +119,8 @@
     }
 
     private func transition(to next: State) {
-      let touch = input.finishTouch()
       let cancelled = input.endPress()
+      let touch = input.finishTouch()
       state = next
       if let touch { onTouch?(touch) }
       if cancelled { onPress?(.cancelled) }
