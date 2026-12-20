@@ -8,13 +8,17 @@
 
 /* Begin PBXBuildFile section */
 		2CE64063E5120D9350D60D1B /* SideScroll in Frameworks */ = {isa = PBXBuildFile; productRef = 33C78521B2D36A74B483CB7C /* SideScroll */; };
+		305F46B77560453464077232 /* Flight.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA7D274395DC1B6B075F54C6 /* Flight.swift */; };
 		9DAB16E62AEBA6C9557D2EAC /* Demo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43E16438E8A0F6E4BF0DC311 /* Demo.swift */; };
+		A4976B258F85EB154E3C9167 /* CaveFlyer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32B474D16CA915C33274C0ED /* CaveFlyer.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		32B474D16CA915C33274C0ED /* CaveFlyer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaveFlyer.swift; sourceTree = "<group>"; };
 		43E16438E8A0F6E4BF0DC311 /* Demo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Demo.swift; sourceTree = "<group>"; };
 		B797D279BF4BBA79A472B5CF /* SideScroll */ = {isa = PBXFileReference; lastKnownFileType = folder; name = SideScroll; path = ..; sourceTree = SOURCE_ROOT; };
 		D63E5B97181B1A92C69A7197 /* SideScrollDemo.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = SideScrollDemo.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		EA7D274395DC1B6B075F54C6 /* Flight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Flight.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -40,7 +44,9 @@
 		7EAC835B47DC3A7A7D6734E4 /* Source */ = {
 			isa = PBXGroup;
 			children = (
+				32B474D16CA915C33274C0ED /* CaveFlyer.swift */,
 				43E16438E8A0F6E4BF0DC311 /* Demo.swift */,
+				EA7D274395DC1B6B075F54C6 /* Flight.swift */,
 			);
 			path = Source;
 			sourceTree = "<group>";
@@ -122,7 +128,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A4976B258F85EB154E3C9167 /* CaveFlyer.swift in Sources */,
 				9DAB16E62AEBA6C9557D2EAC /* Demo.swift in Sources */,
+				305F46B77560453464077232 /* Flight.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

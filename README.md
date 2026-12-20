@@ -15,6 +15,8 @@ You’ll need a Mac with Xcode and an iPhone with Camera Control. Open Xcode onc
 3. Connect your iPhone to your Mac. Use your preferred sideloading tool to sign and install **SideScrollDemo.ipa** on your iPhone.
 4. Open **SideScroll**, tap **Start**, and allow camera access. Slide your finger along Camera Control to move the ruler. Click to switch between scrolling and paging.
 
+**Cave Flyer** — Tap **Cave Flyer**, then **Launch**. Slide along Camera Control to steer or drag on the screen. Lift to hold altitude. Click for a shield and collect gold gems to recharge it. If you skipped **Start**, tap **Use Camera Control** in the game.
+
 ## Use it in your app
 
 1. In Xcode, choose **File → Add Package Dependency…** and paste `https://github.com/magnickolas/SideScroll.git`.

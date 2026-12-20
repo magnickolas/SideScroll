@@ -42,7 +42,8 @@ private final class Model: ObservableObject {
     case .running: status = "Session running"
     case .stopped: status = "Stopped"
     case .failed(let reason):
-      status = reason == .permissionRequired ? "Allow Camera in Settings" : String(describing: reason)
+      status =
+        reason == .permissionRequired ? "Allow Camera in Settings" : String(describing: reason)
       enabled = false
     }
   }
@@ -55,9 +56,38 @@ private final class Model: ObservableObject {
 
 private struct Dashboard: View {
   @StateObject private var model = Model()
+  @State private var flight: Flight?
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 18) {
+    ZStack {
+      if let flight {
+        CaveFlyer(
+          game: flight, enabled: model.enabled, status: model.status,
+          toggle: model.toggle, exit: { self.flight = nil })
+      } else {
+        ruler
+      }
+    }
+    .sideScroll(
+      isEnabled: model.enabled,
+      onTouch: { touch in
+        if let flight {
+          if touch.phase == .began || touch.phase == .changed { flight.steer(touch.position) }
+        } else {
+          model.touch = touch
+        }
+      },
+      onStateChange: model.update,
+      onSwipe: { if flight == nil { model.swipe($0) } }
+    )
+    .onCameraControlClick {
+      if let flight { flight.action() } else { model.click() }
+    }
+    .onDisappear { model.enabled = false }
+  }
+
+  private var ruler: some View {
+    VStack(alignment: .leading, spacing: 16) {
       HStack {
         Label("SideScroll", systemImage: "slider.vertical.3").font(.headline)
         Spacer()
@@ -98,17 +128,19 @@ private struct Dashboard: View {
       Text("Slide on Camera Control to move. Click to switch modes.").font(.headline)
       Text("Uses a camera session with image delivery disabled. No photos or video are saved.")
         .font(.footnote).foregroundStyle(.secondary)
-      Button(action: model.toggle) {
-        Text(model.enabled ? "Stop" : "Start").bold().frame(maxWidth: .infinity)
-      }.buttonStyle(.borderedProminent).controlSize(.large).tint(.mint).foregroundStyle(.black)
+      HStack {
+        Button(action: model.toggle) {
+          Text(model.enabled ? "Stop" : "Start").bold().frame(maxWidth: .infinity)
+        }.buttonStyle(.borderedProminent).tint(.mint).foregroundStyle(.black)
+        Button {
+          model.touch = nil
+          flight = Flight()
+        } label: {
+          Label("Cave Flyer", systemImage: "airplane").frame(maxWidth: .infinity)
+        }.buttonStyle(.bordered).tint(.mint)
+      }.controlSize(.large)
     }
     .padding(22)
-    .sideScroll(
-      isEnabled: model.enabled, onTouch: { model.touch = $0 },
-      onStateChange: model.update, onSwipe: model.swipe
-    )
-    .onCameraControlClick(model.click)
-    .onDisappear { model.enabled = false }
   }
 }
 
