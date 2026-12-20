@@ -25,40 +25,40 @@ final class InputTests: XCTestCase {
 
   func testAbsolutePositionAndRelease() throws {
     var input = Input()
-    XCTAssertTrue(input.receive(sample("0.405748", phase: "Began", touch: 0), at: 0).isEmpty)
-    let first = try XCTUnwrap(input.receive(sample("0.391387"), at: 0.01).first)
+    XCTAssertTrue(input.receive(sample("0.405748", phase: "Began", touch: 0)).isEmpty)
+    let first = try XCTUnwrap(input.receive(sample("0.391387")).first)
     XCTAssertEqual(first.phase, .began)
     XCTAssertEqual(first.position, 0.391387)
     XCTAssertNil(first.swipe)
-    let next = try XCTUnwrap(input.receive(sample("-0.056411"), at: 0.1).first)
+    let next = try XCTUnwrap(input.receive(sample("-0.056411")).first)
     XCTAssertEqual(next.phase, .changed)
     XCTAssertEqual(next.position, -0.056411)
     XCTAssertEqual(next.swipe?.contact, first.contact)
     XCTAssertEqual(next.delta, 0.447798, accuracy: 1e-6)
-    XCTAssertTrue(input.receive(sample("-0.056411"), at: 0.11).isEmpty)
-    let end = try XCTUnwrap(input.receive(sample("nan", touch: 0), at: 0.12).first)
+    XCTAssertTrue(input.receive(sample("-0.056411")).isEmpty)
+    let end = try XCTUnwrap(input.receive(sample("nan", touch: 0)).first)
     XCTAssertEqual(end.phase, .ended)
     XCTAssertEqual(end.position, next.position)
     XCTAssertEqual(end.contact, first.contact)
     XCTAssertNil(end.swipe)
-    XCTAssertTrue(input.receive(sample("0", phase: "Ended"), at: 0.13).isEmpty)
+    XCTAssertTrue(input.receive(sample("0", phase: "Ended")).isEmpty)
   }
 
   func testTapAndExplicitCancellation() {
     var input = Input()
-    let down = input.receive(sample("0", phase: "Began"), at: 0)
+    let down = input.receive(sample("0", phase: "Began"))
     XCTAssertEqual(down.first?.phase, .began)
-    XCTAssertEqual(input.receive(sample("0", phase: "Ended"), at: 0.01).first?.phase, .ended)
-    _ = input.receive(sample("0.4"), at: 1)
+    XCTAssertEqual(input.receive(sample("0", phase: "Ended")).first?.phase, .ended)
+    _ = input.receive(sample("0.4"))
     XCTAssertEqual(
-      input.receive(sample("0", phase: "Cancelled"), at: 1.01).first?.phase, .cancelled)
+      input.receive(sample("0", phase: "Cancelled")).first?.phase, .cancelled)
     XCTAssertNil(input.finishTouch())
   }
 
   func testReplacementAndStop() throws {
     var input = Input()
-    let first = try XCTUnwrap(input.receive(sample("0.2"), at: 0).first)
-    let replacement = input.receive(sample("-0.2"), at: 1)
+    let first = try XCTUnwrap(input.receive(sample("0.2")).first)
+    let replacement = input.receive(sample("-0.2", phase: "Began"))
     XCTAssertEqual(replacement.map { $0.phase }, [.cancelled, .began])
     XCTAssertEqual(first.contact, replacement.first?.contact)
     XCTAssertNotEqual(first.contact, replacement.last?.contact)
@@ -70,9 +70,9 @@ final class InputTests: XCTestCase {
 
   func testSignedMovement() throws {
     var input = Input()
-    XCTAssertNil(input.receive(sample("0.4", phase: "Began"), at: 1).last?.swipe)
-    let a = try XCTUnwrap(input.receive(sample("-0.1"), at: 1.02).last?.swipe)
-    let b = try XCTUnwrap(input.receive(sample("0.1"), at: 1.03).last?.swipe)
+    XCTAssertNil(input.receive(sample("0.4", phase: "Began")).last?.swipe)
+    let a = try XCTUnwrap(input.receive(sample("-0.1")).last?.swipe)
+    let b = try XCTUnwrap(input.receive(sample("0.1")).last?.swipe)
     XCTAssertEqual(a.contact, b.contact)
     XCTAssertEqual(a.delta, 0.5, accuracy: 1e-6)
     XCTAssertEqual(b.delta, -0.2, accuracy: 1e-6)
@@ -84,32 +84,48 @@ final class InputTests: XCTestCase {
       sample("0", phase: "Ended"), "ChildEvents: " + sample("0"), "",
     ] {
       var input = Input()
-      XCTAssertNil(input.receive(sample("0.4"), at: 1).last?.swipe)
-      XCTAssertNil(input.receive(end, at: 1.01).last?.swipe)
-      XCTAssertNil(input.receive(sample("-0.4"), at: 1.02).last?.swipe)
+      XCTAssertNil(input.receive(sample("0.4")).last?.swipe)
+      XCTAssertNil(input.receive(end).last?.swipe)
+      XCTAssertNil(input.receive(sample("-0.4")).last?.swipe)
     }
   }
 
-  func testMissingEndAndNewBegan() throws {
+  func testPauseDoesNotRearmPageTurnUntilLift() throws {
     var input = Input()
-    _ = input.receive(sample("0.2"), at: 0)
-    let a = try XCTUnwrap(input.receive(sample("0"), at: 0.01).last?.swipe)
-    XCTAssertNil(input.receive(sample("-0.3"), at: 1).last?.swipe)
-    let b = try XCTUnwrap(input.receive(sample("0"), at: 1.01).last?.swipe)
-    XCTAssertNotEqual(a.contact, b.contact)
-    XCTAssertNil(input.receive(sample("0.4", phase: "Began"), at: 1.02).last?.swipe)
-    let c = try XCTUnwrap(input.receive(sample("0"), at: 1.03).last?.swipe)
-    XCTAssertNotEqual(b.contact, c.contact)
+    var pages = PageTurner()
+    func send(_ ticks: UInt64, _ y: String, _ phase: String = "Changed") -> [Touch] {
+      input.receive("Timestamp: \(ticks)\n" + sample(y, phase: phase))
+    }
+    let id = try XCTUnwrap(send(10, "0.4", "Began").first?.contact)
+    let first = try XCTUnwrap(send(20, "0.1").first?.swipe)
+    XCTAssertEqual(pages.consume(first), .forward)
+    let next = try XCTUnwrap(send(100_000_000, "0").first?.swipe)
+    XCTAssertEqual(next.contact, id)
+    XCTAssertEqual(next.delta, 0.1, accuracy: 1e-6)
+    XCTAssertNil(pages.consume(next))
+    XCTAssertTrue(send(30, "0", "Ended").isEmpty)
+    XCTAssertNil(pages.consume(try XCTUnwrap(send(100_000_001, "-0.3").first?.swipe)))
+    XCTAssertEqual(send(100_000_002, "0", "Ended").first?.phase, .ended)
+    XCTAssertNotEqual(send(100_000_003, "0.4", "Began").first?.contact, id)
+    XCTAssertEqual(pages.consume(try XCTUnwrap(send(100_000_004, "0").first?.swipe)), .forward)
+  }
+
+  func testPrefixedKeysAndChildFieldsDoNotOverrideTouch() {
+    var input = Input()
+    let prefix = "ScrollPhase: Ended\nOtherTouch: 0\nFakeNormalizedPositionY: -1\n"
+    let first = input.receive(prefix + sample("0.3"))
+    XCTAssertEqual(first.first?.position, 0.3)
+    XCTAssertEqual(input.receive(sample("0")).first?.phase, .changed)
   }
 
   func testClickAndCancel() {
     var input = Input()
-    _ = input.receive(sample("0.2"), at: 1)
+    _ = input.receive(sample("0.2"))
     XCTAssertEqual(input.beginPress()?.phase, .cancelled)
-    XCTAssertTrue(input.receive(sample("-0.2"), at: 1.02).isEmpty)
+    XCTAssertTrue(input.receive(sample("-0.2")).isEmpty)
     XCTAssertTrue(input.endPress())
     XCTAssertFalse(input.endPress())
-    XCTAssertEqual(input.receive(sample("0"), at: 1.03).first?.phase, .began)
+    XCTAssertEqual(input.receive(sample("0")).first?.phase, .began)
   }
 
   func testNetTravelAndSingleTurn() {

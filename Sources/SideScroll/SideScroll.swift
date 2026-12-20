@@ -51,6 +51,9 @@
         throw Failure.inactiveView
       }
       let hardware = Self.hardware
+      // Deinit can run off the main actor. Reclaim a dead owner before its
+      // queued cleanup runs, without preempting a live UIKit client.
+      if let id = hardware.owner, hardware.instance == nil { hardware.release(id) }
       guard hardware.owner == nil else { throw Failure.inUse }
       guard let interaction = installCameraButton(on: view) else {
         throw Failure.interactionUnavailable
@@ -58,7 +61,7 @@
       do {
         try ButtonMonitor.shared.start { [weak self] event in
           guard let self, self.state == .running else { return }
-          let touches = self.input.receive(event, at: ProcessInfo.processInfo.systemUptime)
+          let touches = self.input.receive(event)
           for touch in touches {
             guard self.state == .running else { break }
             self.onTouch?(touch)
@@ -70,20 +73,24 @@
         throw error
       }
       hardware.owner = id
+      hardware.instance = self
       hardware.interaction = interaction
       NotificationCenter.default.addObserver(
         self, selector: #selector(stop),
         name: UIApplication.willResignActiveNotification, object: nil)
       let generation = hardware.generation
       state = .starting
-      Session.shared.start { [weak self] success in
-        guard let self, self.state == .starting, generation == Self.hardware.generation else {
-          return
-        }
-        if success {
+      Session.shared.start { [weak self] event in
+        guard let self, generation == Self.hardware.generation else { return }
+        switch event {
+        case .running:
+          guard self.state == .starting else { return }
           self.state = .running
           self.onStateChange?(.running)
-        } else {
+        case .interrupted:
+          guard self.state == .running else { return }
+          self.transition(to: .starting)
+        case .failed:
           self.finish(.failed(.sessionUnavailable))
         }
       }
@@ -98,13 +105,17 @@
 
     private func finish(_ next: State) {
       NotificationCenter.default.removeObserver(self)
+      Self.hardware.release(id)
+      transition(to: next)
+    }
+
+    private func transition(to next: State) {
       let touch = input.finishTouch()
       let cancelled = input.endPress()
-      Self.hardware.release(id)
       state = next
       if let touch { onTouch?(touch) }
       if cancelled { onPress?(.cancelled) }
-      onStateChange?(next)
+      if state == next { onStateChange?(next) }
     }
 
     deinit {
@@ -114,6 +125,7 @@
 
     @MainActor private final class Hardware {
       var owner: UUID?
+      weak var instance: SideScroll?
       var generation = 0
       var interaction: UIInteraction?
 
@@ -121,6 +133,7 @@
         guard owner == id else { return }
         generation &+= 1
         owner = nil
+        instance = nil
         ButtonMonitor.shared.stop()
         if let interaction { interaction.view?.removeInteraction(interaction) }
         interaction = nil

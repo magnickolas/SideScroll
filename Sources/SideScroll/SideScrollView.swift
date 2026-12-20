@@ -17,7 +17,7 @@
 
     /// Listen for Camera Control input while this view is visible and active.
     /// Enabling requests camera access. Add NSCameraUsageDescription to Info.plist.
-    /// Only one view can own Camera Control at a time.
+    /// The newest visible SwiftUI host takes priority until it leaves the window.
     @MainActor public func sideScroll(
       isEnabled: Bool = true,
       onTouch: ((Touch) -> Void)? = nil,
@@ -90,7 +90,7 @@
       view.input.onStateChange = onStateChange
     }
 
-    static func dismantleUIView(_ view: InputView, coordinator: ()) { view.stop() }
+    static func dismantleUIView(_ view: InputView, coordinator: ()) { view.detach() }
   }
 
   @available(iOS 18, *)
@@ -98,12 +98,32 @@
     let input = SideScroll()
     private var startup: Task<Void, Never>?
 
+    // A presenter can stay mounted under a sheet. Resume it when the sheet leaves.
+    private struct Host {
+      weak var view: InputView?
+    }
+    private static var hosts: [Host] = []
+
     override func didMoveToWindow() {
       super.didMoveToWindow()
       guard window != nil else {
-        stop()
+        detach()
         return
       }
+      Self.hosts.removeAll { $0.view == nil || $0.view === self }
+      Self.hosts.last?.view?.suspend()
+      Self.hosts.append(Host(view: self))
+      activate()
+    }
+
+    func detach() {
+      let wasCurrent = Self.hosts.last?.view === self
+      Self.hosts.removeAll { $0.view == nil || $0.view === self }
+      suspend()
+      if wasCurrent { Self.hosts.last?.view?.activate() }
+    }
+
+    private func activate() {
       startup?.cancel()
       startup = Task { [weak self] in
         guard !Task.isCancelled, self?.window?.windowScene?.activationState == .foregroundActive
@@ -121,7 +141,7 @@
       }
     }
 
-    func stop() {
+    private func suspend() {
       startup?.cancel()
       startup = nil
       guard input.state == .starting || input.state == .running else { return }

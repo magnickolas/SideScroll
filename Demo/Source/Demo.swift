@@ -18,7 +18,7 @@ private final class Model: ObservableObject {
   private var downAt: TimeInterval?
   @Published var clicks = 0
   @Published var samples = 0
-  private var turner = PageTurner()
+  private var turner = PageTurner(threshold: 0.20)
 
   func swipe(_ swipe: Swipe) {
     samples += 1

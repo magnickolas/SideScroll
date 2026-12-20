@@ -44,9 +44,11 @@
           guard Thread.isMainThread, let event else { return }
           MainActor.assumeIsolated {
             let monitor = ButtonMonitor.shared
-            guard monitor.eventType?(event) == 42, let receive = monitor.receive else { return }
+            guard let receive = monitor.receive else { return }
             let object = Unmanaged<AnyObject>.fromOpaque(event).takeUnretainedValue()
-            guard CFGetTypeID(object) == monitor.typeID?() else { return }
+            guard CFGetTypeID(object) == monitor.typeID?(), monitor.eventType?(event) == 42 else {
+              return
+            }
             receive(CFCopyDescription(object) as String)
           }
         }, nil, nil)
@@ -58,7 +60,10 @@
       guard let client else { return }
       self.client = nil
       unschedule?(client, CFRunLoopGetMain(), CFRunLoopMode.defaultMode.rawValue)
-      Unmanaged<AnyObject>.fromOpaque(client).release()
+      // A caller can stop from inside the HID callback. Keep the Create reference
+      // alive until the main queue has unwound that callback.
+      let retained = Unmanaged<AnyObject>.fromOpaque(client).takeRetainedValue()
+      DispatchQueue.main.async { withExtendedLifetime(retained) {} }
     }
   }
 #endif

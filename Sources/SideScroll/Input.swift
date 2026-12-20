@@ -60,7 +60,7 @@ public struct Touch: Equatable, Sendable {
 
 struct Input {
   private var contact: UInt64 = 0
-  private var last: (y: Double, time: TimeInterval)?
+  private var last: (y: Double, timestamp: UInt64?)?
   private var pressed = false
 
   mutating func finishTouch(_ phase: Touch.Phase = .cancelled) -> Touch? {
@@ -80,28 +80,41 @@ struct Input {
     return pressed
   }
 
-  mutating func receive(_ description: String, at now: TimeInterval) -> [Touch] {
+  mutating func receive(_ description: String) -> [Touch] {
     guard !pressed else { return [] }
-    // Child events (e.g. ForceStage) have their own phase. Read only the parent.
-    let parent = description.prefix(
-      upTo: description.range(of: "ChildEvents:")?.lowerBound ?? description.endIndex)
-    func field(_ key: String) -> Substring? {
-      guard let range = parent.range(of: key) else { return nil }
-      return parent[range.upperBound...].split(maxSplits: 1, whereSeparator: { $0.isWhitespace })
-        .first
+    // Read exact keys only from the parent, never a nested ForceStage event.
+    var phase: Substring?
+    var contactFlag: Substring?
+    var position: Substring?
+    var timestamp: UInt64?
+    for line in description.split(whereSeparator: { $0.isNewline }) {
+      let fields = line.split(maxSplits: 1, whereSeparator: { $0.isWhitespace })
+      guard let key = fields.first else { continue }
+      if key == "ChildEvents:" { break }
+      guard fields.count == 2,
+        let value = fields[1].split(maxSplits: 1, whereSeparator: { $0.isWhitespace }).first
+      else { continue }
+      switch key {
+      case "Timestamp:": timestamp = UInt64(value)
+      case "Phase:": phase = value
+      case "Touch:": contactFlag = value
+      case "NormalizedPositionY:": position = value
+      default: break
+      }
     }
-    let phase = field("Phase:")
-    let contactFlag = field("Touch:")
+    // HID timestamps are absolute ticks. Only their order matters. A quiet strip
+    // or a blocked main thread says nothing about whether the finger lifted.
+    if let timestamp, let previous = last?.timestamp, timestamp < previous { return [] }
     if phase == "Ended" || (phase == "Changed" && contactFlag == "0") {
       return finishTouch(.ended).map { [$0] } ?? []
     }
     guard phase == "Began" || phase == "Changed", contactFlag == "1",
-      let raw = field("NormalizedPositionY:"), let y = Double(raw), y.isFinite, abs(y) <= 1
+      let raw = position, let y = Double(raw), y.isFinite, abs(y) <= 1
     else {
       return finishTouch().map { [$0] } ?? []
     }
-    defer { last = (y, now) }
-    guard phase == "Changed", let prior = last, now >= prior.time, now - prior.time < 0.18 else {
+    defer { last = (y, timestamp) }
+    guard phase == "Changed", let prior = last else {
       // A new contact can arrive without a release for the previous one.
       var events = finishTouch().map { [$0] } ?? []
       contact &+= 1

@@ -16,7 +16,7 @@ Tap **Cave Flyer**, then **Launch**. Your finger’s position on Camera Control 
 
 ## Use it in your app
 
-Add `https://github.com/magnickolas/SideScroll.git` via Swift Package Manager (from `1.1.0`).
+Add `https://github.com/magnickolas/SideScroll.git` via Swift Package Manager (from `1.1.1`).
 
 Set `NSCameraUsageDescription` in your app’s Info.plist. SideScroll uses a camera session with image delivery disabled.
 
@@ -50,7 +50,7 @@ Use `.onCameraControlPress` for press events (`.began`, `.ended`, `.cancelled`) 
 
 `onTouch` provides absolute finger position. Use `touch.normalizedPosition` for a value between `0` and `1`.
 
-Only one view can listen at a time. Input pauses automatically when the app is inactive. See the [demo](Demo/Source/Demo.swift) for touch tracking, paging and error handling.
+Only one view can listen at a time. The newest visible SwiftUI listener takes over, and the previous one resumes when it closes. Input pauses while the app is inactive. See the [demo](Demo/Source/Demo.swift) for touch tracking, paging and error handling.
 
 ### UIKit
 
@@ -67,6 +67,8 @@ final class Reader: UIViewController {
         input.onTouch = { print($0.phase, $0.position, $0.contact) }
         input.onSwipe = { print($0.delta) }
         input.onClick = { print("Click") }
+        input.onStateChange = { print($0) }
+        guard viewIfLoaded?.window?.windowScene?.activationState == .foregroundActive else { return }
         try input.start(in: view)
     }
 }
@@ -74,7 +76,7 @@ final class Reader: UIViewController {
 
 `onTouch` reports a signed finger position and a contact ID shared with `onSwipe`. Each touch begins with `.began`, moves with `.changed`, and finishes with `.ended` or `.cancelled`. A physical click cancels touch tracking. The final event keeps the last valid position.
 
-Call `enableControls()` while the view is visible. Call `input.stop()` when leaving the reader. Input stops automatically when the app becomes inactive.
+In UIKit, call `enableControls()` when the view appears and `input.stop()` when it disappears. SideScroll stops when the app becomes inactive. Call `enableControls()` again on `UIApplication.didBecomeActiveNotification` if the reader is still visible.
 
 [SwiftUI example](Demo/Source/Demo.swift) · [Xcode project](Demo/SideScrollDemo.xcodeproj)
 
