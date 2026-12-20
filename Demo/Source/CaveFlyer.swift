@@ -1,10 +1,9 @@
+import SideScroll
 import SwiftUI
 
 struct CaveFlyer: View {
   let game: Flight
-  let enabled: Bool
-  let status: String
-  let toggle: () -> Void
+  let state: SideScroll.State
   let exit: () -> Void
   @AppStorage("flightBest") private var best = 0
   @Environment(\.scenePhase) private var scene
@@ -85,16 +84,15 @@ struct CaveFlyer: View {
       }.buttonStyle(.borderedProminent).controlSize(.large)
         .foregroundStyle(actionDisabled ? Color.white : Color.black)
         .disabled(actionDisabled)
-      HStack {
-        Button(enabled ? "Stop input" : "Use Camera Control", action: toggle)
-        Spacer()
-        Toggle("Reverse", isOn: Bindable(game).reversed).fixedSize()
-      }.font(.subheadline)
-      Text(
-        enabled || status != "Ready" && status != "Stopped"
-          ? status : "Touchscreen steering available"
-      )
-      .font(.caption).foregroundStyle(.secondary)
+      if state == .running {
+        HStack {
+          CameraStatus(state: state)
+          Spacer()
+          Toggle("Reverse", isOn: Bindable(game).reversed).fixedSize().font(.subheadline)
+        }
+      } else {
+        CameraStatus(state: state)
+      }
     }
     .tint(.mint).padding(.horizontal, 18).padding(.bottom, 10)
     .background(Color(red: 0.025, green: 0.035, blue: 0.08).ignoresSafeArea())

@@ -10,8 +10,7 @@ struct Demo: App {
 
 @MainActor
 private final class Model: ObservableObject {
-  @Published var status = "Ready"
-  @Published var enabled = false
+  @Published var state: SideScroll.State = .stopped
   @Published var paged = false
   @Published var position = 50.0
   @Published var touch: Touch?
@@ -36,21 +35,30 @@ private final class Model: ObservableObject {
     position = position.rounded()
   }
 
-  func update(_ state: SideScroll.State) {
-    switch state {
-    case .starting: status = "Starting session"
-    case .running: status = "Session running"
-    case .stopped: status = "Stopped"
-    case .failed(let reason):
-      status =
-        reason == .permissionRequired ? "Allow Camera in Settings" : String(describing: reason)
-      enabled = false
-    }
-  }
+}
 
-  func toggle() {
-    enabled.toggle()
-    status = enabled ? "Requesting camera access" : "Stopped"
+struct CameraStatus: View {
+  let state: SideScroll.State
+
+  var body: some View {
+    HStack(spacing: 6) {
+      switch state {
+      case .running:
+        Circle().fill(.green).frame(width: 8, height: 8)
+        Text("Camera Control active")
+      case .starting, .stopped:
+        Text("Connecting to Camera Control…")
+      case .failed(.permissionRequired):
+        Text("Allow camera access to use Camera Control.")
+        if let url = URL(string: UIApplication.openSettingsURLString) {
+          Link("Open Settings", destination: url)
+            .fixedSize().padding(.vertical, 10).foregroundStyle(.mint)
+        }
+      case .failed:
+        Text("Camera Control unavailable. Drag in Cave Flyer to play.")
+      }
+    }
+    .font(.caption).foregroundStyle(.secondary)
   }
 }
 
@@ -62,14 +70,12 @@ private struct Dashboard: View {
     ZStack {
       if let flight {
         CaveFlyer(
-          game: flight, enabled: model.enabled, status: model.status,
-          toggle: model.toggle, exit: { self.flight = nil })
+          game: flight, state: model.state, exit: { self.flight = nil })
       } else {
         ruler
       }
     }
     .sideScroll(
-      isEnabled: model.enabled,
       onTouch: { touch in
         if let flight {
           if touch.phase == .began || touch.phase == .changed { flight.steer(touch.position) }
@@ -77,13 +83,12 @@ private struct Dashboard: View {
           model.touch = touch
         }
       },
-      onStateChange: model.update,
+      onStateChange: { model.state = $0 },
       onSwipe: { if flight == nil { model.swipe($0) } }
     )
     .onCameraControlClick {
       if let flight { flight.action() } else { model.click() }
     }
-    .onDisappear { model.enabled = false }
   }
 
   private var ruler: some View {
@@ -91,7 +96,7 @@ private struct Dashboard: View {
       HStack {
         Label("SideScroll", systemImage: "slider.vertical.3").font(.headline)
         Spacer()
-        Text(model.status).font(.caption).foregroundStyle(.mint)
+        CameraStatus(state: model.state)
       }
       Picker("Mode", selection: $model.paged) {
         Text("Scroll").tag(false)
@@ -128,17 +133,12 @@ private struct Dashboard: View {
       Text("Slide on Camera Control to move. Click to switch modes.").font(.headline)
       Text("Uses a camera session with image delivery disabled. No photos or video are saved.")
         .font(.footnote).foregroundStyle(.secondary)
-      HStack {
-        Button(action: model.toggle) {
-          Text(model.enabled ? "Stop" : "Start").bold().frame(maxWidth: .infinity)
-        }.buttonStyle(.borderedProminent).tint(.mint).foregroundStyle(.black)
-        Button {
-          model.touch = nil
-          flight = Flight()
-        } label: {
-          Label("Cave Flyer", systemImage: "airplane").frame(maxWidth: .infinity)
-        }.buttonStyle(.bordered).tint(.mint)
-      }.controlSize(.large)
+      Button {
+        model.touch = nil
+        flight = Flight()
+      } label: {
+        Label("Cave Flyer", systemImage: "airplane").bold().frame(maxWidth: .infinity)
+      }.buttonStyle(.borderedProminent).tint(.mint).foregroundStyle(.black).controlSize(.large)
     }
     .padding(22)
   }
