@@ -42,3 +42,9 @@ final class Reader: UIViewController {
 Call `enableControls()` while the view is visible. Call `input.stop()` when leaving the reader. Input stops automatically when the app becomes inactive.
 
 [SwiftUI example](Demo/Source/Demo.swift) · [Xcode project](Demo/SideScrollDemo.xcodeproj)
+
+## Disclaimer
+
+SideScroll is intended for research and personal use. It relies on undocumented iOS APIs that may change or stop working with any iOS update.
+
+SideScroll is provided as-is, without warranty of any kind, under the [MIT License](LICENSE). Use it at your own risk.
