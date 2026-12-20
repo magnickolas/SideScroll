@@ -1,12 +1,14 @@
 # SideScroll tweak
 
-Add Camera Control scrolling and page turns to a compatible sideloaded iPhone app. The tweak uses the [SideScroll Swift package’s input code](../Sources/SideScroll) and runs inside the app you install.
+Add Camera Control scrolling and page turns to a compatible iPhone app. The tweak uses the [SideScroll Swift package’s input code](../Sources/SideScroll) and runs inside the app that loads it.
 
 ## Download and install
 
-Download `SideScrollTweak.dylib` from [GitHub Releases](https://github.com/magnickolas/SideScroll/releases).
+Download `SideScrollTweak.dylib` from [GitHub Releases](https://github.com/magnickolas/SideScroll/releases). Load it with your preferred compatible tweak loader on an iPhone with Camera Control running iOS 18 or later. Grant camera access when prompted.
 
-You’ll need Python 3.9 or later, an unencrypted IPA you’re authorized to modify, and a sideloading tool that can sign and install the modified IPA on an iPhone with Camera Control running iOS 18 or later.
+### Sideload with the included injector
+
+For this method, you’ll need Python 3.9 or later, an unencrypted IPA you’re authorized to modify, and a sideloading tool that can sign and install the modified IPA.
 
 Use the source archive from the same release for the injector script. From the extracted source directory, run the following command and adjust the paths to your IPA and download.
 

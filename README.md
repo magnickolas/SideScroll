@@ -5,7 +5,7 @@ Use the iPhone’s Camera Control to scroll, turn pages, or trigger actions.
 **Swift 6 · iOS 18+ · Private APIs**
 
 - **[Swift package](#use-it-in-your-app)** for adding swipe, touch, press, and click input to a SwiftUI or UIKit app.
-- **[Sideloadable tweak](Tweak/README.md)** for adding scrolling and page turns to compatible iPhone apps using a prebuilt dylib.
+- **[Tweak dylib](Tweak/README.md)** for adding scrolling and page turns to compatible iPhone apps.
 
 ![A finger swipes along the iPhone’s Camera Control to scroll a book up and down](Media/SideScroll.webp)
 
@@ -85,9 +85,9 @@ In UIKit, call `enableControls()` when the view appears and `input.stop()` when 
 
 [SwiftUI example](Demo/Source/Demo.swift) · [Xcode project](Demo/SideScrollDemo.xcodeproj)
 
-## Add scrolling to a sideloaded app
+## Add scrolling to an existing app
 
-Download `SideScrollTweak.dylib` for scrolling and paging. Use the included injector to add the dylib to an unencrypted IPA, then sign and sideload the modified app.
+Download `SideScrollTweak.dylib` for scrolling and paging. Load it with your preferred compatible tweak loader, or use the included injector to add it to an unencrypted IPA for sideloading.
 
 [GitHub Releases](https://github.com/magnickolas/SideScroll/releases) · [Installation and controls](Tweak/README.md)
 
