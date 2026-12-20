@@ -15,7 +15,7 @@ You’ll need a Mac with Xcode and an iPhone with Camera Control. Open Xcode onc
 3. Connect your iPhone to your Mac. Use your preferred sideloading tool to sign and install **SideScrollDemo.ipa** on your iPhone.
 4. Open **SideScroll** and allow camera access when prompted. Camera Control starts automatically. Slide your finger along Camera Control to move the ruler. Click to switch between scrolling and paging.
 
-**Cave Flyer** — Tap **Cave Flyer**, then **Launch**. Slide along Camera Control to steer or drag on the screen. Lift to hold altitude. Click for a shield and collect gold gems to recharge it. You can play by touch even without camera access.
+Tap **Cave Flyer**, then **Launch**. Your finger’s position on Camera Control sets the ship’s altitude. Lift to hold steady, click to activate the shield, and collect gold gems to recharge it.
 
 ## Use it in your app
 
