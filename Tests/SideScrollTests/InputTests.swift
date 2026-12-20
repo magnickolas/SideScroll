@@ -15,6 +15,14 @@ final class InputTests: XCTestCase {
     """
   }
 
+  func testNormalizedPositionClampsWithoutChangingRawPosition() {
+    for (position, expected) in [(-0.9, 0.0), (-0.25, 0.25), (0, 0.5), (0.25, 0.75), (0.9, 1)] {
+      let touch = Touch(phase: .changed, contact: 1, position: position, delta: 0)
+      XCTAssertEqual(touch.normalizedPosition, expected)
+      XCTAssertEqual(touch.position, position)
+    }
+  }
+
   func testAbsolutePositionAndRelease() throws {
     var input = Input()
     XCTAssertTrue(input.receive(sample("0.405748", phase: "Began", touch: 0), at: 0).isEmpty)

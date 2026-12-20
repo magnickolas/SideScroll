@@ -47,6 +47,9 @@ public struct Touch: Equatable, Sendable {
   public let contact: UInt64
   /// Signed NormalizedPositionY. Terminal events retain the last valid position.
   public let position: Double
+  /// Centered unit scale, clamped to 0...1. Physical travel may cover only part of it.
+  public var normalizedPosition: Double { min(1, max(0, position + 0.5)) }
+
   /// Previous position minus current position. Zero outside the changed phase.
   public let delta: Double
 

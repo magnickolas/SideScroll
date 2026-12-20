@@ -14,6 +14,8 @@ private final class Model: ObservableObject {
   @Published var paged = false
   @Published var position = 50.0
   @Published var touch: Touch?
+  @Published var buttonStatus = "Ready"
+  private var downAt: TimeInterval?
   @Published var clicks = 0
   @Published var samples = 0
   private var turner = PageTurner()
@@ -29,12 +31,30 @@ private final class Model: ObservableObject {
     position = min(100, max(0, position))
   }
 
+  func press(_ phase: SideScroll.Press) {
+    switch phase {
+    case .began:
+      downAt = ProcessInfo.processInfo.systemUptime
+      buttonStatus = "Button down"
+    case .ended:
+      if let downAt {
+        let duration = ProcessInfo.processInfo.systemUptime - downAt
+        buttonStatus = String(format: "Released · %.0f ms", duration * 1000)
+      } else {
+        buttonStatus = "Released"
+      }
+      downAt = nil
+    case .cancelled:
+      buttonStatus = "Cancelled"
+      downAt = nil
+    }
+  }
+
   func click() {
     clicks += 1
     paged.toggle()
     position = position.rounded()
   }
-
 }
 
 struct CameraStatus: View {
@@ -78,7 +98,9 @@ private struct Dashboard: View {
     .sideScroll(
       onTouch: { touch in
         if let flight {
-          if touch.phase == .began || touch.phase == .changed { flight.steer(touch.position) }
+          if touch.phase == .began || touch.phase == .changed {
+            flight.steer(touch.normalizedPosition)
+          }
         } else {
           model.touch = touch
         }
@@ -86,6 +108,7 @@ private struct Dashboard: View {
       onStateChange: { model.state = $0 },
       onSwipe: { if flight == nil { model.swipe($0) } }
     )
+    .onCameraControlPress(model.press)
     .onCameraControlClick {
       if let flight { flight.action() } else { model.click() }
     }
@@ -129,6 +152,11 @@ private struct Dashboard: View {
             colors: [.clear, .white, .white, .clear], startPoint: .top, endPoint: .bottom))
       }
       TouchMeter(touch: model.touch)
+      HStack {
+        Text("Button")
+        Spacer()
+        Text(model.buttonStatus).monospacedDigit().foregroundStyle(.mint)
+      }.font(.subheadline)
       Text("\(model.samples) movements     \(model.clicks) clicks").font(.caption.monospaced())
       Text("Slide on Camera Control to move. Click to switch modes.").font(.headline)
       Text("Uses a camera session with image delivery disabled. No photos or video are saved.")
@@ -166,7 +194,7 @@ private struct TouchMeter: View {
           .overlay(alignment: .leading) {
             if let touch {
               // Display a centered unit span. Keep the numeric value unscaled.
-              let fraction = CGFloat(min(1, max(0, touch.position + 0.5)))
+              let fraction = CGFloat(touch.normalizedPosition)
               Circle().fill(active ? Color.mint : Color.secondary)
                 .frame(width: 14, height: 14)
                 .offset(x: fraction * (geo.size.width - 14))

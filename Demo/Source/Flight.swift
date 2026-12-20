@@ -27,9 +27,8 @@ import Observation
 
   var gemAltitude: Double { Self.center(nextGem) + 0.075 * cos(nextGem * 8) }
 
-  func steer(_ position: Double) {
-    // Measured usable travel is about -0.4 ... 0.4.
-    aim(0.5 + (reversed ? -position : position))
+  func steer(_ normalizedPosition: Double) {
+    aim(reversed ? 1 - normalizedPosition : normalizedPosition)
   }
 
   func aim(_ y: Double) {

@@ -16,7 +16,7 @@ Tap **Cave Flyer**, then **Launch**. Your finger’s position on Camera Control 
 
 ## Use it in your app
 
-Add `https://github.com/magnickolas/SideScroll.git` via Swift Package Manager (from `1.0.0`).
+Add `https://github.com/magnickolas/SideScroll.git` via Swift Package Manager (from `1.0.1`).
 
 Set `NSCameraUsageDescription` in your app’s Info.plist. SideScroll uses a camera session with image delivery disabled.
 
@@ -46,7 +46,11 @@ struct ContentView: View {
 }
 ```
 
-Attach `.onCameraControlClick` directly after `.sideScroll`. Only one view can listen at a time. Input pauses when the app is inactive and resumes when the view is active again. See the [demo](Demo/Source/Demo.swift) for touch tracking, paging and error handling.
+Use `.onCameraControlPress` for press events (`.began`, `.ended`, `.cancelled`) or `.onCameraControlClick` for completed clicks.
+
+`onTouch` provides absolute finger position. Use `touch.normalizedPosition` for a value between `0` and `1`.
+
+Only one view can listen at a time. Input pauses automatically when the app is inactive. See the [demo](Demo/Source/Demo.swift) for touch tracking, paging and error handling.
 
 ### UIKit
 

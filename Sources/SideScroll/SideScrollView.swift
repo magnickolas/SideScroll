@@ -3,14 +3,26 @@
 
   @available(iOS 18, *)
   extension View {
-    /// Listen for Camera Control swipes while this view is visible and active.
+    /// Keep a trailing closure bound to swipe events even when other handlers are omitted.
+    @MainActor public func sideScroll(
+      isEnabled: Bool = true,
+      onTouch: ((Touch) -> Void)? = nil,
+      onStateChange: ((SideScroll.State) -> Void)? = nil,
+      onSwipe: @escaping (Swipe) -> Void
+    ) -> SideScrollView<Self> {
+      sideScroll(
+        isEnabled: isEnabled, onTouch: onTouch, onStateChange: onStateChange,
+        onSwipe: Optional(onSwipe))
+    }
+
+    /// Listen for Camera Control input while this view is visible and active.
     /// Enabling requests camera access. Add NSCameraUsageDescription to Info.plist.
     /// Only one view can own Camera Control at a time.
     @MainActor public func sideScroll(
       isEnabled: Bool = true,
       onTouch: ((Touch) -> Void)? = nil,
       onStateChange: ((SideScroll.State) -> Void)? = nil,
-      onSwipe: @escaping (Swipe) -> Void
+      onSwipe: ((Swipe) -> Void)? = nil
     ) -> SideScrollView<Self> {
       SideScrollView(
         content: self, enabled: isEnabled, onTouch: onTouch,
@@ -25,10 +37,19 @@
     fileprivate let enabled: Bool
     fileprivate let onTouch: ((Touch) -> Void)?
     fileprivate let onStateChange: ((SideScroll.State) -> Void)?
-    fileprivate let onSwipe: (Swipe) -> Void
+    fileprivate let onSwipe: ((Swipe) -> Void)?
+    fileprivate var press: ((SideScroll.Press) -> Void)?
     fileprivate var click: (() -> Void)?
     @Environment(\.scenePhase) private var phase
     @State private var visible = false
+
+    /// Receive physical button down, release, and cancellation events.
+    /// On release, this runs before any registered click handler.
+    public func onCameraControlPress(_ action: @escaping (SideScroll.Press) -> Void) -> Self {
+      var result = self
+      result.press = action
+      return result
+    }
 
     /// Attach directly after `sideScroll` to share its session.
     public func onCameraControlClick(_ action: @escaping () -> Void) -> Self {
@@ -42,7 +63,8 @@
         .background {
           if enabled && visible && phase == .active {
             InputHost(
-              onTouch: onTouch, onStateChange: onStateChange, onSwipe: onSwipe, click: click)
+              onTouch: onTouch, onStateChange: onStateChange, onSwipe: onSwipe, press: press,
+              click: click)
           }
         }
         .onAppear { visible = true }
@@ -54,7 +76,8 @@
   private struct InputHost: UIViewRepresentable {
     let onTouch: ((Touch) -> Void)?
     let onStateChange: ((SideScroll.State) -> Void)?
-    let onSwipe: (Swipe) -> Void
+    let onSwipe: ((Swipe) -> Void)?
+    let press: ((SideScroll.Press) -> Void)?
     let click: (() -> Void)?
 
     func makeUIView(context: Context) -> InputView { InputView() }
@@ -62,6 +85,7 @@
     func updateUIView(_ view: InputView, context: Context) {
       view.input.onSwipe = onSwipe
       view.input.onTouch = onTouch
+      view.input.onPress = press
       view.input.onClick = click
       view.input.onStateChange = onStateChange
     }
@@ -103,11 +127,14 @@
       guard input.state == .starting || input.state == .running else { return }
       // Release hardware immediately, but deliver terminal events after SwiftUI's update.
       let touch = input.onTouch
+      let press = input.onPress
       let state = input.onStateChange
       input.onTouch = { event in Task { @MainActor in touch?(event) } }
+      input.onPress = { event in Task { @MainActor in press?(event) } }
       input.onStateChange = { event in Task { @MainActor in state?(event) } }
       input.stop()
       input.onTouch = touch
+      input.onPress = press
       input.onStateChange = state
     }
   }
